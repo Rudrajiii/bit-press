@@ -18,7 +18,9 @@ class HuffmanNode:
 
 class PriorityQueue:
     """
-    basic pq implementation
+    basic pq implementation using list
+    i think i should use heap for better 
+    performance...  - will do it later though!
     """
     def __init__(self):
         self.queue = []
@@ -42,10 +44,7 @@ class PriorityQueue:
         return self.queue.pop(0)
     
     def size(self):
-        count = 0
-        for _ in self.queue:
-            count += 1
-        return count
+        return len(self.queue)
     
     def is_empty(self):
         return len(self.queue) == 0

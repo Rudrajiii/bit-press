@@ -21,6 +21,21 @@ class HuffmanTreeEngine:
         for char , freq in frequency_map.items():
             pq.push(HuffmanNode(char , freq))
         
-        # rest will do later....
+        # lets loop untill we only have a master root node
+        while pq.size() > 1:
+            left_child = pq.pop()
+            right_child = pq.pop()
+
+            parent = HuffmanNode(None , left_child.freq + right_child.freq)
+            parent.left = left_child
+            parent.right = right_child
+            # pushing parent node back to queue
+            pq.push(parent)
+        
+        # this damn single node is the root
+        # of entire tree...
+        self.root = pq.pop()
+        return self.root
+
 
         
