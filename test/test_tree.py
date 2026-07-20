@@ -1,11 +1,12 @@
 import setup_path
 from src.tree import HuffmanNode , PriorityQueue
-
+from src.tree_engine import HuffmanTreeEngine
 
 def run_tests():
     """
     # Test 1: Leaf node detection
     # Test 2: Custom Queue sorting priority
+    # Test 3: Engine Pipeline
     """
 
     print("Running Tests...")
@@ -42,6 +43,17 @@ def run_tests():
     assert pq.is_empty() is True
     
     print("[PASSED] Test Case 2 (Priority Queue Order Logic) Passed!")
+
+    engine = HuffmanTreeEngine()
+    sample_freq = {'h': 1, 'e': 1, 'o': 1, 'l': 5}
+    engine.build_tree(sample_freq)
+    gen_codes = engine.generate_codes()
+
+    # print(f"Length of 'l': {len(gen_codes['l'])}")
+    # print(f"Length of 'h': {len(gen_codes['h'])}")
+    assert len(gen_codes['l']) < len(gen_codes['h'])
+
+    print("[PASSED] Test Case 3 (Tree Engine Pipeline Verification) Passed!")
     print("\nAll Tests Passed!")
 
 if __name__ == "__main__":
