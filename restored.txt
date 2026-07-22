@@ -1,0 +1,1 @@
+hello huffman compressor! this is a custom zero-dependency text compressor written in python.
