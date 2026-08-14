@@ -12,27 +12,27 @@ class HuffmanFileHandler:
     
     def serialize_header(self , frequency_map: dict[str , int], padding_count:int):
         """
-        idea is to convert the frequency map and padding count
-        into a raw binary header 
-        format is : [padding_byte][char][4-byte freq]...[delimiter \x00\x00]
+        converts frequency map and padding count into a binary header.
+        supports full UTF-8 Unicode characters (including emojis, symbols, multi-byte chars).
+        format: [padding_byte] [1-byte char_len][char_utf8_bytes][4-byte freq] ... [delimiter 0x00]
         """
         header_bytes = bytearray()
 
         header_bytes.append(padding_count)
 
         for char , freq in frequency_map.items():
-            header_bytes.append(ord(char))
+            char_bytes = char.encode('utf-8')
+            header_bytes.append(len(char_bytes))
+            header_bytes.extend(char_bytes)
 
             # breakdown the 32-bit integer into 4 distinct bytes (Big Endian)
-            # eg. char = 'a' freq = 1000
-            # 1000 = 00000000 00000000 00000011 11101000
-            #           0        0        3        232
             header_bytes.append((freq >> 24) & 0xFF)
             header_bytes.append((freq >> 16) & 0xFF)
             header_bytes.append((freq >> 8) & 0xFF)
             header_bytes.append(freq & 0xFF)
 
-        header_bytes.extend(b'\x00\x00')
+        # 0x00 length byte marks the end of header
+        header_bytes.append(0x00)
         return header_bytes
     
     def deserialize_header(self , raw_bytes: bytes | bytearray):
@@ -41,37 +41,32 @@ class HuffmanFileHandler:
         and returns the index where the compressed payload starts.
         returns: (frequency_map, padding_count, payload_start_index)
         """
+        if not raw_bytes or len(raw_bytes) < 2:
+            raise ValueError("[!] Invalid or empty .huff compressed file format.")
+
         padding_count = raw_bytes[0]
         frequency_map = {}
 
         index = 1
 
         while index < len(raw_bytes):
-            # stop once we rich the delimiter
-            if raw_bytes[index:index+2] == b'\x00\x00':
-                index += 2
-                break
-             
-            char = chr(raw_bytes[index])
+            char_len = raw_bytes[index]
             index += 1
 
-            '''
-        let's see how this bit manipulations stitch them togather
-        raw_bytes = [0 0 3 232]
-        raw_bytes[index] << 24 -> takes 0 and left shift by 24 bits -> 00000000 00000000 00000000 00000000
-        raw_bytes[index+1] << 16 -> takes 0 and left shift by 16 bits -> 00000000 00000000 00000000 00000000
-        raw_bytes[index+2] << 8 -> takes 3 and left shift by 8 bits -> 00000000 00000000 00000011 00000000
-        raw_bytes[index+3] -> takes 232 at the bottom slot -> 00000000 00000000 00000000 11101000
+            if char_len == 0:
+                # 0x00 delimiter reached
+                break
 
-        now OR'ing them we can get the original 32-bit integer
+            if index + char_len + 4 > len(raw_bytes):
+                raise ValueError("[!] Corrupted .huff header: Unexpected EOF while parsing character metadata.")
 
-            00000000 00000000 00000000 00000000
-          | 00000000 00000000 00000000 00000000
-          | 00000000 00000000 00000011 00000000
-          | 00000000 00000000 00000000 11101000
-          -------------------------------------
-          = 00000000 00000000 00000011 11101000
-            '''
+            char_bytes = raw_bytes[index : index + char_len]
+            index += char_len
+
+            try:
+                char = char_bytes.decode('utf-8')
+            except UnicodeDecodeError as e:
+                raise ValueError(f"[!] Corrupted .huff header: Invalid UTF-8 character encoding. Details: {e}")
 
             freq = (raw_bytes[index] << 24) | \
                    (raw_bytes[index + 1] << 16) | \
@@ -80,5 +75,7 @@ class HuffmanFileHandler:
             index += 4
 
             frequency_map[char] = freq
-        
+
         return frequency_map , padding_count , index
+
+

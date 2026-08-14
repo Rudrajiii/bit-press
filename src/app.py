@@ -4,6 +4,8 @@ from src.frequency import FrequencyCounter
 from src.tree_engine import HuffmanTreeEngine
 from src.bit_packer import BitPacker
 from src.file_handler import HuffmanFileHandler
+from visualizer.render_engine import HuffmanTreeRenderer
+from visualizer.cli import Visualizer
 
 class HuffmanCompressorApp:
     def __init__(self):
@@ -11,8 +13,9 @@ class HuffmanCompressorApp:
         self.tree_engine:HuffmanTreeEngine    = HuffmanTreeEngine()
         self.packer:BitPacker                 = BitPacker()
         self.file_handler:HuffmanFileHandler  = HuffmanFileHandler()
+        self.renderer:HuffmanTreeRenderer     = HuffmanTreeRenderer()
     
-    def compress_file(self , input_filepath:str , output_filepath:str):
+    def compress_file(self , input_filepath:str , output_filepath:str , visualize:bool = False):
         """
         orchestrates the compression pipeline:
         1. read text -> 2. analyze freq -> 3. build tree & codes ->
@@ -48,8 +51,11 @@ class HuffmanCompressorApp:
         print(f"    Original Size:   {original_size} bytes")
         print(f"    Compressed Size: {comp_size} bytes")
         print(f"    Space Saved:     {ratio:.2f}%\n")
+
+        if visualize:
+            self.visualize_tree(input_filepath)
     
-    def decompress_file(self, input_filepath:str , output_filepath:str):
+    def decompress_file(self, input_filepath:str , output_filepath:str , visualize:bool = False):
         """
         orchestrates the decompression pipeline:
         1. read binary -> 2. deserialize header -> 3. unpack bit string ->
@@ -82,12 +88,6 @@ class HuffmanCompressorApp:
         else:
             # traverse bit by bit to get the chars
             for bit in bit_string:
-                # move left if '0' else move right
-                # and a char always lies in a leaf
-                # so also check if its char or not
-                # using is_leaf() func
-                # and after storing it set the current_node
-                # to root_node to start finding the next char
                 current_node = current_node.left if bit == '0' else current_node.right
                 if current_node.is_leaf():
                     restored_text.append(current_node.char)
@@ -100,4 +100,14 @@ class HuffmanCompressorApp:
 
         print(f"[DONE] Decompressed successfully!")
         print(f"    Restored File: {output_filepath}\n")
+
+        if visualize:
+            self.visualize_tree(input_filepath)
+
+    def visualize_tree(self, input_filepath: str, output_html_path: str | None = None) -> str:
+        """
+        Renders the Huffman Tree generated for a text file or .huff file into HTML.
+        """
+        return Visualizer.visualize_file(input_filepath, output_html_path)
+
         

@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>50mb.txt - Huffman Tree Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #17171a;
+            --bg-canvas: #121215;
+            --panel-bg: #1c1c20;
+            --panel-border: #27272a;
+            --card-bg: #232328;
+            --card-border: #2e2e34;
+            --text-main: #ececee;
+            --text-muted: #9f9ea8;
+            --accent-terracotta: #da7756;
+            --accent-ochre: #d97706;
+            --accent-blue: #60a5fa;
+            --accent-green: #4ade80;
+            --node-leaf-bg: #222227;
+            --node-leaf-border: #da7756;
+            --node-internal-bg: #1a1a1f;
+            --node-internal-border: #33333a;
+            --edge-line: #3f3f46;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Bar */
+        header {
+            height: 56px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 28px;
+            height: 28px;
+            background: var(--accent-terracotta);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #17171a;
+            font-size: 15px;
+        }
+
+        .brand h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-main);
+        }
+
+        .controls-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            background: #141417;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            padding: 6px 12px 6px 30px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+            width: 200px;
+            transition: border-color 0.15s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-terracotta);
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            fill: var(--text-muted);
+        }
+
+        .btn {
+            background: var(--card-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .btn:hover {
+            background: #2a2a30;
+            border-color: #3f3f46;
+        }
+
+        .btn-primary {
+            background: var(--accent-terracotta);
+            border: 1px solid var(--accent-terracotta);
+            color: #17171a;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: #e07a5f;
+            border-color: #e07a5f;
+        }
+
+        .btn-accent {
+            background: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+            color: #17171a;
+            font-weight: 600;
+        }
+
+        .btn-accent:hover {
+            background: #93c5fd;
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* SVG Canvas Container */
+        #canvas-container {
+            flex: 1;
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+            background-size: 24px 24px;
+            cursor: grab;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        svg#tree-svg {
+            width: 100%;
+            height: 100%;
+            transform-origin: 0 0;
+        }
+
+        /* Zoom Controls Floating Panel */
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 3px;
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zoom-btn:hover {
+            background: #28282e;
+        }
+
+        /* Decompression Simulation Dock */
+        .sim-dock {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 12;
+            min-width: 480px;
+        }
+
+        .sim-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .sim-btn-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sim-speed-select {
+            background: #141417;
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Bit Stream Ticker Bar */
+        .bit-ticker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #141417;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            overflow: hidden;
+        }
+
+        .bit-ticker-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        .bit-window {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow: hidden;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .bit-cell {
+            width: 22px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            background: #1c1c20;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .bit-cell.active-bit-0 {
+            background: var(--accent-blue);
+            color: #17171a;
+            font-weight: 700;
+            transform: scale(1.15);
+        }
+
+        .bit-cell.active-bit-1 {
+            background: var(--accent-terracotta);
+            color: #17171a;
+            font-weight: 700;
+            transform: scale(1.15);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: #27272a;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-terracotta);
+            transition: width 0.1s linear;
+        }
+
+        /* Side Drawer Summary Panel */
+        aside.sidebar {
+            width: 360px;
+            background: var(--panel-bg);
+            border-left: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 15;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .sidebar-header h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 8px 10px;
+            border-radius: 6px;
+            min-width: 0;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-terracotta);
+            font-family: 'JetBrains Mono', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 2px;
+        }
+
+        /* Progressive Text Terminal Section inside Sidebar */
+        .terminal-sidebar-section {
+            background: #141417;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            max-height: 180px;
+            min-height: 140px;
+        }
+
+        .terminal-header {
+            background: #19191d;
+            padding: 8px 14px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .terminal-header h3 {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-terracotta);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .terminal-body {
+            padding: 10px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-main);
+            overflow-y: auto;
+            flex: 1;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+
+        .blinking-cursor {
+            display: inline-block;
+            width: 7px;
+            height: 13px;
+            background: var(--accent-terracotta);
+            margin-left: 2px;
+            vertical-align: baseline;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+        }
+
+        .table-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        table.codes-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        table.codes-table th {
+            text-align: left;
+            padding: 6px 4px;
+            color: var(--text-muted);
+            font-weight: 500;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        table.codes-table td {
+            padding: 6px 4px;
+            border-bottom: 1px solid #222227;
+        }
+
+        .code-badge {
+            font-family: 'JetBrains Mono', monospace;
+            background: #24242a;
+            border: 1px solid #33333a;
+            color: var(--accent-blue);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            display: inline-block;
+        }
+
+        .char-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--accent-terracotta);
+        }
+
+        /* SVG Edge & Path Animations */
+        .edge-path {
+            fill: none;
+            stroke: var(--edge-line);
+            stroke-width: 1.8px;
+            transition: stroke 0.04s, stroke-width 0.04s;
+        }
+
+        body.fast-sim .edge-path,
+        body.fast-sim .edge-label-group circle,
+        body.fast-sim .tree-node rect {
+            transition: none !important;
+        }
+
+        .edge-path.active-edge-0 {
+            stroke: var(--accent-blue) !important;
+            stroke-width: 3.5px !important;
+        }
+
+        .edge-path.active-edge-1 {
+            stroke: var(--accent-terracotta) !important;
+            stroke-width: 3.5px !important;
+        }
+
+        .edge-label-group circle {
+            fill: #17171a;
+            stroke-width: 1.5px;
+            transition: r 0.04s, fill 0.04s;
+        }
+
+
+        .edge-label-group.left circle {
+            stroke: var(--accent-blue);
+        }
+
+        .edge-label-group.right circle {
+            stroke: var(--accent-terracotta);
+        }
+
+        .edge-label-group.active-label-0 circle {
+            fill: var(--accent-blue) !important;
+            r: 12px !important;
+        }
+
+        .edge-label-group.active-label-1 circle {
+            fill: var(--accent-terracotta) !important;
+            r: 12px !important;
+        }
+
+        .edge-label-group.active-label-0 .edge-label-text,
+        .edge-label-group.active-label-1 .edge-label-text {
+            fill: #17171a !important;
+            font-weight: 800 !important;
+        }
+
+        .edge-label-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 600;
+            dominant-baseline: central;
+            text-anchor: middle;
+        }
+
+        .edge-label-group.left .edge-label-text {
+            fill: var(--accent-blue);
+        }
+
+        .edge-label-group.right .edge-label-text {
+            fill: var(--accent-terracotta);
+        }
+
+        /* Node Visual Objects */
+        .tree-node {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .node-internal rect {
+            fill: var(--node-internal-bg);
+            stroke: var(--node-internal-border);
+            stroke-width: 1.5px;
+            rx: 18px;
+            transition: stroke 0.15s, stroke-width 0.15s;
+        }
+
+        .node-leaf rect {
+            fill: var(--node-leaf-bg);
+            stroke: var(--node-leaf-border);
+            stroke-width: 1.5px;
+            rx: 8px;
+            transition: stroke 0.15s, fill 0.15s, stroke-width 0.15s;
+        }
+
+        .node-highlight rect {
+            stroke: #f43f5e !important;
+            stroke-width: 2.5px !important;
+        }
+
+        /* Active Path Traversal Pulsing Node */
+        .node-active-trace rect {
+            stroke: var(--accent-terracotta) !important;
+            stroke-width: 3px !important;
+            fill: #2c2522 !important;
+        }
+
+        /* Leaf Flash when Character Decoded */
+        .leaf-flash rect {
+            stroke: var(--accent-green) !important;
+            fill: #1d3323 !important;
+            stroke-width: 3px !important;
+        }
+
+        .node-freq {
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            fill: var(--text-muted);
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .node-char {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            fill: var(--text-main);
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .node-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            fill: var(--accent-terracotta);
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        /* Tooltip */
+        #tooltip {
+            position: absolute;
+            display: none;
+            background: #1c1c20;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-main);
+            pointer-events: none;
+            z-index: 100;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="brand-icon">H</div>
+            <h1>Huffman Tree Visualizer <span style="font-size: 13px; color: var(--text-muted); font-weight: 400;">(50mb.txt)</span></h1>
+        </div>
+        <div class="controls-top">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="search-input" placeholder="Search char (e.g. 'a' or 'Space')..." oninput="searchTree(this.value)">
+            </div>
+            <button class="btn btn-accent" id="btn-toggle-sim" onclick="toggleSimPanel()">Decompress Tracing ▶</button>
+            <button class="btn btn-primary" onclick="resetZoom()">Reset View</button>
+            <button class="btn" onclick="exportSVG()">Download SVG</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <div id="canvas-container">
+            <div id="tooltip"></div>
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomCanvas(1.2)" title="Zoom In">+</button>
+                <button class="zoom-btn" onclick="zoomCanvas(0.8)" title="Zoom Out">-</button>
+                <button class="zoom-btn" onclick="resetZoom()" title="Reset View">&#215;</button>
+            </div>
+
+            <!-- Decompression Simulation Floating Dock -->
+            <div class="sim-dock" id="sim-dock">
+                <div class="sim-controls-row">
+                    <div class="sim-btn-group">
+                        <button class="btn btn-primary" id="btn-play-pause" onclick="simulator.togglePlay()">▶ Play</button>
+                        <button class="btn" onclick="simulator.stepForward()">⏭ Step</button>
+                        <button class="btn" onclick="simulator.reset()">↺ Reset</button>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 11px; color: var(--text-muted);">Speed:</span>
+                        <select class="sim-speed-select" id="sim-speed" onchange="simulator.setSpeed(this.value)">
+                            <option value="500">1x (Slow)</option>
+                            <option value="250" selected>2x (Normal)</option>
+                            <option value="100">5x (Fast)</option>
+                            <option value="20">10x (Ultra)</option>
+                            <option value="0">Instant</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bit-ticker-container">
+                    <span class="bit-ticker-label">Bit Stream:</span>
+                    <div class="bit-window" id="bit-window"></div>
+                    <span style="font-size: 11px; color: var(--accent-terracotta); font-family: 'JetBrains Mono';" id="bit-progress-text">0 / 0</span>
+                </div>
+
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <svg id="tree-svg">
+                <g id="viewport">
+                    <g id="edges-layer"></g>
+                    <g id="nodes-layer"></g>
+                </g>
+            </svg>
+        </div>
+
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Tree Statistics</h2>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card" title="Total Leaf Nodes">
+                    <div class="stat-value" id="stat-leaves">0</div>
+                    <div class="stat-label">Leaves</div>
+                </div>
+                <div class="stat-card" title="Tree Height">
+                    <div class="stat-value" id="stat-depth">0</div>
+                    <div class="stat-label">Max Depth</div>
+                </div>
+                <div class="stat-card" title="Total Nodes">
+                    <div class="stat-value" id="stat-nodes">0</div>
+                    <div class="stat-label">Total Nodes</div>
+                </div>
+                <div class="stat-card" title="Total Character Frequency">
+                    <div class="stat-value" id="stat-freq">0</div>
+                    <div class="stat-label">Total Freq</div>
+                </div>
+            </div>
+
+            <!-- Progressive Text Terminal Section inside Sidebar -->
+            <div class="terminal-sidebar-section">
+                <div class="terminal-header">
+                    <h3>DECOMPRESSED OUTPUT STREAM</h3>
+                    <span style="font-size: 10px; color: var(--text-muted);" id="stream-count-stats">0 chars</span>
+                </div>
+                <div class="terminal-body" id="terminal-body"><span id="stream-text"></span><span class="blinking-cursor"></span></div>
+
+            </div>
+
+            <div class="table-container">
+                <div class="table-title">Huffman Bit Codes</div>
+                <table class="codes-table">
+                    <thead>
+                        <tr>
+                            <th>Char</th>
+                            <th>Freq</th>
+                            <th>Bit Code</th>
+                        </tr>
+                    </thead>
+                    <tbody id="codes-tbody"></tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const treeData = {"tree": {"id": 1, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 52428808, "code": "", "is_leaf": false, "left": {"id": 2, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 23706533, "code": "", "is_leaf": false, "left": {"id": 3, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 11029297, "code": "", "is_leaf": false, "left": {"id": 4, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 5396833, "code": "", "is_leaf": false, "left": {"id": 5, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 2612933, "code": "", "is_leaf": false, "left": {"id": 6, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 1259269, "code": "", "is_leaf": false, "left": {"id": 7, "char": "b", "display_label": "'b'", "char_type": "char", "freq": 628743, "code": "000000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 8, "char": "\n", "display_label": "\\n (Newline)", "char_type": "control", "freq": 630526, "code": "000001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 9, "char": "h", "display_label": "'h'", "char_type": "char", "freq": 1353664, "code": "00001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 10, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 2783900, "code": "", "is_leaf": false, "left": {"id": 11, "char": "m", "display_label": "'m'", "char_type": "char", "freq": 1372637, "code": "00010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 12, "char": "d", "display_label": "'d'", "char_type": "char", "freq": 1411263, "code": "00011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 13, "char": "e", "display_label": "'e'", "char_type": "char", "freq": 5632464, "code": "001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 14, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 12677236, "code": "", "is_leaf": false, "left": {"id": 15, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 6174795, "code": "", "is_leaf": false, "left": {"id": 16, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 3048764, "code": "", "is_leaf": false, "left": {"id": 17, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 1491899, "code": "", "is_leaf": false, "left": {"id": 18, "char": "g", "display_label": "'g'", "char_type": "char", "freq": 734501, "code": "010000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 19, "char": "y", "display_label": "'y'", "char_type": "char", "freq": 757398, "code": "010001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 20, "char": "l", "display_label": "'l'", "char_type": "char", "freq": 1556865, "code": "01001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 21, "char": "r", "display_label": "'r'", "char_type": "char", "freq": 3126031, "code": "0101", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 22, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 6502441, "code": "", "is_leaf": false, "left": {"id": 23, "char": "o", "display_label": "'o'", "char_type": "char", "freq": 3180221, "code": "0110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 24, "char": "s", "display_label": "'s'", "char_type": "char", "freq": 3322220, "code": "0111", "is_leaf": true, "left": null, "right": null}}}}, "right": {"id": 25, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 28722275, "code": "", "is_leaf": false, "left": {"id": 26, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 13466781, "code": "", "is_leaf": false, "left": {"id": 27, "char": " ", "display_label": "Space (\u2423)", "char_type": "space", "freq": 6550236, "code": "100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 28, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 6916545, "code": "", "is_leaf": false, "left": {"id": 29, "char": "n", "display_label": "'n'", "char_type": "char", "freq": 3431841, "code": "1010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 30, "char": "i", "display_label": "'i'", "char_type": "char", "freq": 3484704, "code": "1011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 31, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 15255494, "code": "", "is_leaf": false, "left": {"id": 32, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 7144215, "code": "", "is_leaf": false, "left": {"id": 33, "char": "a", "display_label": "'a'", "char_type": "char", "freq": 3494443, "code": "1100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 34, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 3649772, "code": "", "is_leaf": false, "left": {"id": 35, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 1730753, "code": "", "is_leaf": false, "left": {"id": 36, "char": "f", "display_label": "'f'", "char_type": "char", "freq": 810382, "code": "110100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 37, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 920371, "code": "", "is_leaf": false, "left": {"id": 38, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 447504, "code": "", "is_leaf": false, "left": {"id": 39, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 206280, "code": "", "is_leaf": false, "left": {"id": 40, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 93371, "code": "", "is_leaf": false, "left": {"id": 41, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 44184, "code": "", "is_leaf": false, "left": {"id": 42, "char": "E", "display_label": "'E'", "char_type": "char", "freq": 21603, "code": "11010100000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 43, "char": "C", "display_label": "'C'", "char_type": "char", "freq": 22581, "code": "11010100001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 44, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 49187, "code": "", "is_leaf": false, "left": {"id": 45, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 23008, "code": "", "is_leaf": false, "left": {"id": 46, "char": "P", "display_label": "'P'", "char_type": "char", "freq": 11351, "code": "110101000100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 47, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 11657, "code": "", "is_leaf": false, "left": {"id": 48, "char": "H", "display_label": "'H'", "char_type": "char", "freq": 5411, "code": "1101010001010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 49, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 6246, "code": "", "is_leaf": false, "left": {"id": 50, "char": "V", "display_label": "'V'", "char_type": "char", "freq": 2914, "code": "11010100010110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 51, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 3332, "code": "", "is_leaf": false, "left": {"id": 52, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 815, "code": "", "is_leaf": false, "left": {"id": 53, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 140, "code": "", "is_leaf": false, "left": {"id": 54, "char": "J", "display_label": "'J'", "char_type": "char", "freq": 65, "code": "11010100010111000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 55, "char": "Q", "display_label": "'Q'", "char_type": "char", "freq": 75, "code": "11010100010111001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 56, "char": "O", "display_label": "'O'", "char_type": "char", "freq": 675, "code": "1101010001011101", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 57, "char": "Y", "display_label": "'Y'", "char_type": "char", "freq": 2517, "code": "110101000101111", "is_leaf": true, "left": null, "right": null}}}}}, "right": {"id": 58, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 26179, "code": "", "is_leaf": false, "left": {"id": 59, "char": "N", "display_label": "'N'", "char_type": "char", "freq": 13062, "code": "110101000110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 60, "char": "?", "display_label": "'?'", "char_type": "char", "freq": 13117, "code": "110101000111", "is_leaf": true, "left": null, "right": null}}}}, "right": {"id": 61, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 112909, "code": "", "is_leaf": false, "left": {"id": 62, "char": "j", "display_label": "'j'", "char_type": "char", "freq": 54419, "code": "1101010010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 63, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 58490, "code": "", "is_leaf": false, "left": {"id": 64, "char": "W", "display_label": "'W'", "char_type": "char", "freq": 28806, "code": "11010100110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 65, "char": "S", "display_label": "'S'", "char_type": "char", "freq": 29684, "code": "11010100111", "is_leaf": true, "left": null, "right": null}}}}, "right": {"id": 66, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 241224, "code": "", "is_leaf": false, "left": {"id": 67, "char": "T", "display_label": "'T'", "char_type": "char", "freq": 120021, "code": "110101010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 68, "char": "x", "display_label": "'x'", "char_type": "char", "freq": 121203, "code": "110101011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 69, "char": ".", "display_label": "'.'", "char_type": "char", "freq": 472867, "code": "1101011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 70, "char": "c", "display_label": "'c'", "char_type": "char", "freq": 1919019, "code": "11011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 71, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 8111279, "code": "", "is_leaf": false, "left": {"id": 72, "char": "t", "display_label": "'t'", "char_type": "char", "freq": 3665627, "code": "1110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 73, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 4445652, "code": "", "is_leaf": false, "left": {"id": 74, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 2064272, "code": "", "is_leaf": false, "left": {"id": 75, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 992588, "code": "", "is_leaf": false, "left": {"id": 76, "char": "w", "display_label": "'w'", "char_type": "char", "freq": 494756, "code": "1111000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 77, "char": "v", "display_label": "'v'", "char_type": "char", "freq": 497832, "code": "1111001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 78, "char": "p", "display_label": "'p'", "char_type": "char", "freq": 1071684, "code": "111101", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 79, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 2381380, "code": "", "is_leaf": false, "left": {"id": 80, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 1166682, "code": "", "is_leaf": false, "left": {"id": 81, "char": ",", "display_label": "','", "char_type": "char", "freq": 549878, "code": "1111100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 82, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 616804, "code": "", "is_leaf": false, "left": {"id": 83, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 264496, "code": "", "is_leaf": false, "left": {"id": 84, "char": "A", "display_label": "'A'", "char_type": "char", "freq": 123994, "code": "111110100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 85, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 140502, "code": "", "is_leaf": false, "left": {"id": 86, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 63609, "code": "", "is_leaf": false, "left": {"id": 87, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 30717, "code": "", "is_leaf": false, "left": {"id": 88, "char": ":", "display_label": "':'", "char_type": "char", "freq": 15102, "code": "111110101000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 89, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 15615, "code": "", "is_leaf": false, "left": {"id": 90, "char": "-", "display_label": "'-'", "char_type": "char", "freq": 7670, "code": "1111101010010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 91, "char": "B", "display_label": "'B'", "char_type": "char", "freq": 7945, "code": "1111101010011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 92, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 32892, "code": "", "is_leaf": false, "left": {"id": 93, "char": "M", "display_label": "'M'", "char_type": "char", "freq": 16052, "code": "111110101010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 94, "char": "R", "display_label": "'R'", "char_type": "char", "freq": 16840, "code": "111110101011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 95, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 76893, "code": "", "is_leaf": false, "left": {"id": 96, "char": ";", "display_label": "';'", "char_type": "char", "freq": 38244, "code": "11111010110", "is_leaf": true, "left": null, "right": null}, "right": {"id": 97, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 38649, "code": "", "is_leaf": false, "left": {"id": 98, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 17139, "code": "", "is_leaf": false, "left": {"id": 99, "char": "L", "display_label": "'L'", "char_type": "char", "freq": 8269, "code": "1111101011100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 100, "char": "D", "display_label": "'D'", "char_type": "char", "freq": 8870, "code": "1111101011101", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 101, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 21510, "code": "", "is_leaf": false, "left": {"id": 102, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 10479, "code": "", "is_leaf": false, "left": {"id": 103, "char": "G", "display_label": "'G'", "char_type": "char", "freq": 5121, "code": "11111010111100", "is_leaf": true, "left": null, "right": null}, "right": {"id": 104, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 5358, "code": "", "is_leaf": false, "left": {"id": 105, "char": "K", "display_label": "'K'", "char_type": "char", "freq": 2591, "code": "111110101111010", "is_leaf": true, "left": null, "right": null}, "right": {"id": 106, "char": "U", "display_label": "'U'", "char_type": "char", "freq": 2767, "code": "111110101111011", "is_leaf": true, "left": null, "right": null}}}, "right": {"id": 107, "char": "F", "display_label": "'F'", "char_type": "char", "freq": 11031, "code": "1111101011111", "is_leaf": true, "left": null, "right": null}}}}}}, "right": {"id": 108, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 352308, "code": "", "is_leaf": false, "left": {"id": 109, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 163964, "code": "", "is_leaf": false, "left": {"id": 110, "char": null, "display_label": "Internal", "char_type": "internal", "freq": 79964, "code": "", "is_leaf": false, "left": {"id": 111, "char": "I", "display_label": "'I'", "char_type": "char", "freq": 39105, "code": "11111011000", "is_leaf": true, "left": null, "right": null}, "right": {"id": 112, "char": "z", "display_label": "'z'", "char_type": "char", "freq": 40859, "code": "11111011001", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 113, "char": "q", "display_label": "'q'", "char_type": "char", "freq": 84000, "code": "1111101101", "is_leaf": true, "left": null, "right": null}}, "right": {"id": 114, "char": "k", "display_label": "'k'", "char_type": "char", "freq": 188344, "code": "111110111", "is_leaf": true, "left": null, "right": null}}}}, "right": {"id": 115, "char": "u", "display_label": "'u'", "char_type": "char", "freq": 1214698, "code": "111111", "is_leaf": true, "left": null, "right": null}}}}}}}, "stats": {"total_nodes": 115, "leaves": 58, "max_depth": 18, "total_freq": 52428808}, "leaves": [{"char": " ", "display_label": "Space (\u2423)", "freq": 6550236, "code": "100"}, {"char": "e", "display_label": "'e'", "freq": 5632464, "code": "001"}, {"char": "t", "display_label": "'t'", "freq": 3665627, "code": "1110"}, {"char": "a", "display_label": "'a'", "freq": 3494443, "code": "1100"}, {"char": "i", "display_label": "'i'", "freq": 3484704, "code": "1011"}, {"char": "n", "display_label": "'n'", "freq": 3431841, "code": "1010"}, {"char": "s", "display_label": "'s'", "freq": 3322220, "code": "0111"}, {"char": "o", "display_label": "'o'", "freq": 3180221, "code": "0110"}, {"char": "r", "display_label": "'r'", "freq": 3126031, "code": "0101"}, {"char": "c", "display_label": "'c'", "freq": 1919019, "code": "11011"}, {"char": "l", "display_label": "'l'", "freq": 1556865, "code": "01001"}, {"char": "d", "display_label": "'d'", "freq": 1411263, "code": "00011"}, {"char": "m", "display_label": "'m'", "freq": 1372637, "code": "00010"}, {"char": "h", "display_label": "'h'", "freq": 1353664, "code": "00001"}, {"char": "u", "display_label": "'u'", "freq": 1214698, "code": "111111"}, {"char": "p", "display_label": "'p'", "freq": 1071684, "code": "111101"}, {"char": "f", "display_label": "'f'", "freq": 810382, "code": "110100"}, {"char": "y", "display_label": "'y'", "freq": 757398, "code": "010001"}, {"char": "g", "display_label": "'g'", "freq": 734501, "code": "010000"}, {"char": "\n", "display_label": "\\n (Newline)", "freq": 630526, "code": "000001"}, {"char": "b", "display_label": "'b'", "freq": 628743, "code": "000000"}, {"char": ",", "display_label": "','", "freq": 549878, "code": "1111100"}, {"char": "v", "display_label": "'v'", "freq": 497832, "code": "1111001"}, {"char": "w", "display_label": "'w'", "freq": 494756, "code": "1111000"}, {"char": ".", "display_label": "'.'", "freq": 472867, "code": "1101011"}, {"char": "k", "display_label": "'k'", "freq": 188344, "code": "111110111"}, {"char": "A", "display_label": "'A'", "freq": 123994, "code": "111110100"}, {"char": "x", "display_label": "'x'", "freq": 121203, "code": "110101011"}, {"char": "T", "display_label": "'T'", "freq": 120021, "code": "110101010"}, {"char": "q", "display_label": "'q'", "freq": 84000, "code": "1111101101"}, {"char": "j", "display_label": "'j'", "freq": 54419, "code": "1101010010"}, {"char": "z", "display_label": "'z'", "freq": 40859, "code": "11111011001"}, {"char": "I", "display_label": "'I'", "freq": 39105, "code": "11111011000"}, {"char": ";", "display_label": "';'", "freq": 38244, "code": "11111010110"}, {"char": "S", "display_label": "'S'", "freq": 29684, "code": "11010100111"}, {"char": "W", "display_label": "'W'", "freq": 28806, "code": "11010100110"}, {"char": "C", "display_label": "'C'", "freq": 22581, "code": "11010100001"}, {"char": "E", "display_label": "'E'", "freq": 21603, "code": "11010100000"}, {"char": "R", "display_label": "'R'", "freq": 16840, "code": "111110101011"}, {"char": "M", "display_label": "'M'", "freq": 16052, "code": "111110101010"}, {"char": ":", "display_label": "':'", "freq": 15102, "code": "111110101000"}, {"char": "?", "display_label": "'?'", "freq": 13117, "code": "110101000111"}, {"char": "N", "display_label": "'N'", "freq": 13062, "code": "110101000110"}, {"char": "P", "display_label": "'P'", "freq": 11351, "code": "110101000100"}, {"char": "F", "display_label": "'F'", "freq": 11031, "code": "1111101011111"}, {"char": "D", "display_label": "'D'", "freq": 8870, "code": "1111101011101"}, {"char": "L", "display_label": "'L'", "freq": 8269, "code": "1111101011100"}, {"char": "B", "display_label": "'B'", "freq": 7945, "code": "1111101010011"}, {"char": "-", "display_label": "'-'", "freq": 7670, "code": "1111101010010"}, {"char": "H", "display_label": "'H'", "freq": 5411, "code": "1101010001010"}, {"char": "G", "display_label": "'G'", "freq": 5121, "code": "11111010111100"}, {"char": "V", "display_label": "'V'", "freq": 2914, "code": "11010100010110"}, {"char": "U", "display_label": "'U'", "freq": 2767, "code": "111110101111011"}, {"char": "K", "display_label": "'K'", "freq": 2591, "code": "111110101111010"}, {"char": "Y", "display_label": "'Y'", "freq": 2517, "code": "110101000101111"}, {"char": "O", "display_label": "'O'", "freq": 675, "code": "1101010001011101"}, {"char": "Q", "display_label": "'Q'", "freq": 75, "code": "11010100010111001"}, {"char": "J", "display_label": "'J'", "freq": 65, "code": "11010100010111000"}], "bit_stream": "11111010010011011011000010111101010100101110111011001011001111010010101110100011001010001001111000000000010111111010011110000000100110101001011111001111000001001100001100101001100000101100111011011000010010111100111000001001100011111100101111111110111110111111010100110001101101001001011111001111001011101011110111111111101101011100111110101011001111101001110011100010001110001110100010001000000001100100101111111100100010100111011111111010101011011101001000010011110100001010111000111001011111111000000011111010101001000111011110111110110000000001001001100011100111111011011111110011010110110010111111110010011001010000111000111111011001110101101111110101111011110001001100010100101000011111101001110001011011111010110010111100110111100101010000000000110001010011111010101001011100110101110001000111000001001100101001000001001110100110100101111011101100110101110010010100011001110000011100101010011000101000000101111100101110001010100011001011101011010001100101000101100111010110110101011010111001111101001000000000011010110110000100010110001011111101110000010111000010110111111010010001110001010011101101100101000111001011111001111001101101101010000111011111010110110101001111000111011010011100000111001110100010100101111111110100111100111100110111100101010000000000110010111010111000101011111010101001111000100011100010111001110000010010101100111000001110010100000010001000101010010100101000110011011011000010111101110001010010001110011000111100101101110110010011100111000100011100101011111100010000000001010101111101011100110101010000010011000100111001010010000111111110001000000110001101101001001100100111000111011000011010101111011110001001100000111011011111011101111110101001101110100011000000000011101101100001000101111001111010110111100000101011101001111110100110011110000000100110101000001100111010010111010101111101011011010100111100110001010010000010111111011000000000100100111010111001101010100000100110000001101101111110011001010100011000110110100100110110110000101111011111111110101110100100001001011011110011010011111101001010011000110110100100001110101011110000010111101010010010111100101110101001111000000011011110110000110001001101100010101111101100111010110110101001111000011010110110110111111010111000100000010001100000110111010111100100110101110101101101010110101100000100000111111010010001111011000101111010100100110000001110000010000100010101100001000100000000110000111011001011110011011000010110101111011001011110011000000000110111111111010000010110011100010101101111000100111111000000010111000011100111101001111110010000000011000100111001010110110011111100100000111111110101110000000010110100110111110010001111110010011001010000111000001011001010111111110100110011011111011111101011011101001000011010111001101010100000100110011110000110010111111011110001101101001001100101010000110100100001011101000100101011001101101100001000000010111010001011110010110001011000100001011101011001110101101101010100111100010111110000011001101101101010011111100101110010111010111011010111001111101001000111101100010111101010010011001101100001001110111111101110111111111000101001101111001010100000110011110001110111110100110011011110111011000110011010111011000100110011011011001010101111111111101111010110110101011111001001111000000011011010010011001100100110110101010001111101111001100100000101110011110100001101111011000001000011100011100001100111101010101101111001101100011001011110011001000111111001010110101001000000101011001011000110011010111010111110010001100110100011001011001110000010011001101101100001011110101001001111000110000011110011101100100011111100101001110000010110101100000100000111010101000001001100111001011100111100100101001001010110011011110010101010011011101001101111000101010101000110000111110010010101010001111000001101110100100001111100100011101101000011100110110000100000101100000001101010010001110111110100000101111110111111010011010100101111110111111010111101000100011001011111001111001111000001101101000000001111010011001010000111000111111101110011011001110101110011111010111001011010000000011110111110010000001110011111011001001111110010001111101111000100100111111001001100101000011100110100110000010101101001101111000101100011000000011010100100011101111100111100101110101101000100111111100110101101100110011100000100110000101000100111010111001111101010101100111101011110011011011001010101001110111110100011101100001000110001101101001001110000010010111001100101100010111101010100101110111101101101010011111111001000000001111111110100110010000010110011110110010111110011100101001110100100101101111001100101010011000000000111111001011100110111110101101101010111110000000111001010000111000011111001001010101000110011000000000111111001011100110111110101101101010100010010011100111100100101111000111011000010001111000001101110100100001000110111111111011010111001111101011100101100010101111100010001110000000011001010000111111000101100011111000001100001101011011011011111101011100010000001000111001111010101011011100110110110110010010111100111000001110011101001100111", "sample_text": "A compressor performs best when its model matches the structure of its input. Repeated symbols, recurring phrases,\npredictable sequences, and statistical regularities can be represented more\nefficiently than arbitrary information. A benchmark\nshould record its conditions so that results can be interpreted rather than\nmerely compared as isolated numbers. The language of a technical discipline becomes powerful when definitions are\nstable. The history of computing is full of examples in which limitations encouraged\ninvention.\n\nA simple hammer embodies choices about material,\nshape, balance, durability, and manufacturing. The work of an engineer combines imagination with constraint. A simple checksum can detect accidental corruption, while a cryptographic\nhash provides a stronger identity for the complete data stream.\n\nThe traveler cannot carry everything, so each\nobject must justify its weight and space. Light, haze, scale, and familiar objects influence the eye. Maps correct some of these impressions, but a map itself is an abstraction,\nand every abstraction leaves something out. Limited bandwidth encouraged protocols that avoided unnecessary transmission. Receipts, household inventories, school exercises, advertisements, weather\nreports, and personal diaries show how large changes were experienced by\nindividual people. A novel can place an unfamiliar landscape before the imagination; an essay can\nturn an ordinary fact into a problem worth considering; a biography can make\nthe distant past seem personal. They make conflict more manageable by giving people a shared\nframework within which disputes can be discussed.\n\nA number without an\nestimate of error can create false confidence. Disk speed,\nprocessor architecture, memory capacity, filesystem behavior, buffering, and\nprogramming language implementation can all influence measurements. The sea, the mountain, the city, the laboratory, the library, and the workshop\nall teach different lessons about limits. Maps correct so"};
+
+        // Compact Number Formatting Helper
+        function formatCompactNumber(num) {
+            if (num === null || num === undefined) return '0';
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+            if (num >= 100000) return (num / 1000).toFixed(0) + 'k';
+            return num.toLocaleString();
+        }
+
+        // Spacious Layout Parameters for Clean Visual Separation
+        const LEVEL_HEIGHT = 120;
+        const MIN_NODE_GAP = 32;
+
+        let transform = { x: 60, y: 80, scale: 1 };
+        let isDragging = false;
+        let startPan = { x: 0, y: 0 };
+
+        const svg = document.getElementById('tree-svg');
+        const viewport = document.getElementById('viewport');
+        const edgesLayer = document.getElementById('edges-layer');
+        const nodesLayer = document.getElementById('nodes-layer');
+        const tooltip = document.getElementById('tooltip');
+
+        const nodeMap = new Map();
+        const edgeMap = new Map();
+
+        function init() {
+            if (!treeData.tree) {
+                nodesLayer.innerHTML = '<text x="100" y="100" fill="#9f9ea8">Empty Tree</text>';
+                return;
+            }
+
+            populateStats(treeData);
+            populateCodeTable(treeData.leaves);
+
+            // Compute Spacious Collision-Free Layout
+            layoutTree(treeData.tree);
+            renderTree(treeData.tree);
+            applyTransform();
+            centerTree();
+
+            // Initialize Simulator
+            simulator.init(treeData.tree, treeData.bit_stream || generateFallbackBitstream(treeData.leaves));
+        }
+
+        function generateFallbackBitstream(leaves) {
+            let str = '';
+            for (let i = 0; i < Math.min(leaves.length, 30); i++) {
+                str += leaves[i].code;
+            }
+            return str || '0101101001101';
+        }
+
+        // Collision-Free Hierarchical Tree Layout Algorithm
+        function layoutTree(root) {
+            measureNodeDimensions(root);
+
+            function computeSubtree(node, depth = 0) {
+                if (!node) return;
+
+                node.depth = depth;
+                node.y = depth * LEVEL_HEIGHT + 50;
+
+                if (node.is_leaf && !node.left && !node.right) {
+                    node.relX = 0;
+                    const halfW = node.cardWidth / 2;
+                    node.contours = [{ left: -halfW, right: halfW }];
+                    return;
+                }
+
+                if (node.left) computeSubtree(node.left, depth + 1);
+                if (node.right) computeSubtree(node.right, depth + 1);
+
+                if (node.left && node.right) {
+                    let maxShift = MIN_NODE_GAP;
+                    const leftC = node.left.contours;
+                    const rightC = node.right.contours;
+                    const maxDepth = Math.min(leftC.length, rightC.length);
+
+                    for (let d = 0; d < maxDepth; d++) {
+                        const requiredGap = (leftC[d].right - rightC[d].left) + MIN_NODE_GAP;
+                        if (requiredGap > maxShift) {
+                            maxShift = requiredGap;
+                        }
+                    }
+
+                    const halfShift = maxShift / 2;
+                    shiftSubtree(node.left, -halfShift);
+                    shiftSubtree(node.right, halfShift);
+
+                    node.relX = 0;
+
+                    const halfW = node.cardWidth / 2;
+                    node.contours = [{ left: -halfW, right: halfW }];
+
+                    const maxLevels = Math.max(leftC.length, rightC.length);
+                    for (let d = 0; d < maxLevels; d++) {
+                        const lc = d < leftC.length ? leftC[d] : null;
+                        const rc = d < rightC.length ? rightC[d] : null;
+
+                        if (lc && rc) {
+                            node.contours.push({
+                                left: Math.min(lc.left, rc.left),
+                                right: Math.max(lc.right, rc.right)
+                            });
+                        } else if (lc) {
+                            node.contours.push({ left: lc.left, right: lc.right });
+                        } else if (rc) {
+                            node.contours.push({ left: rc.left, right: rc.right });
+                        }
+                    }
+                } else if (node.left) {
+                    node.relX = 0;
+                    shiftSubtree(node.left, 0);
+                    const halfW = node.cardWidth / 2;
+                    node.contours = [{ left: -halfW, right: halfW }];
+                    for (let c of node.left.contours) {
+                        node.contours.push({ left: c.left, right: c.right });
+                    }
+                } else if (node.right) {
+                    node.relX = 0;
+                    shiftSubtree(node.right, 0);
+                    const halfW = node.cardWidth / 2;
+                    node.contours = [{ left: -halfW, right: halfW }];
+                    for (let c of node.right.contours) {
+                        node.contours.push({ left: c.left, right: c.right });
+                    }
+                }
+            }
+
+
+            function shiftSubtree(node, shift) {
+                if (!node) return;
+                node.relX += shift;
+                if (node.contours) {
+                    for (let c of node.contours) {
+                        c.left += shift;
+                        c.right += shift;
+                    }
+                }
+            }
+
+            function applyAbsoluteX(node, parentX = 0) {
+                if (!node) return;
+                node.x = parentX + node.relX;
+                if (node.left) applyAbsoluteX(node.left, node.x);
+                if (node.right) applyAbsoluteX(node.right, node.x);
+            }
+
+            computeSubtree(root, 0);
+            applyAbsoluteX(root, 0);
+        }
+
+        function measureNodeDimensions(node) {
+            if (!node) return;
+
+            const formattedFreq = formatCompactNumber(node.freq);
+
+            if (node.is_leaf) {
+                const codeStr = node.code ? `[${node.code}] ` : '';
+                const metaTextStr = `${codeStr}f:${formattedFreq}`;
+                const textLen = Math.max(node.display_label.length, metaTextStr.length);
+                node.cardWidth = Math.max(104, textLen * 8 + 24);
+                node.cardHeight = 52;
+            } else {
+                const internalLabelStr = `∑ ${formattedFreq}`;
+                node.cardWidth = Math.max(80, internalLabelStr.length * 8.5 + 24);
+                node.cardHeight = 38;
+            }
+
+            measureNodeDimensions(node.left);
+            measureNodeDimensions(node.right);
+        }
+
+        function renderTree(root) {
+            edgesLayer.innerHTML = '';
+            nodesLayer.innerHTML = '';
+            nodeMap.clear();
+            edgeMap.clear();
+
+            function drawNode(node) {
+                if (!node) return;
+
+                const isLeaf = node.is_leaf;
+                const formattedFreq = formatCompactNumber(node.freq);
+
+                // Draw Edges to Children
+                if (node.left) {
+                    drawEdge(node, node.left, '0');
+                    drawNode(node.left);
+                }
+                if (node.right) {
+                    drawEdge(node, node.right, '1');
+                    drawNode(node.right);
+                }
+
+                // Render Node Group
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', `tree-node ${isLeaf ? 'node-leaf' : 'node-internal'}`);
+                g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+                g.setAttribute('data-id', node.id);
+                g.setAttribute('data-label', node.display_label);
+
+                nodeMap.set(node.id, g);
+
+                const cardWidth = node.cardWidth;
+                const cardHeight = node.cardHeight;
+
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', -cardWidth / 2);
+                rect.setAttribute('y', -cardHeight / 2);
+                rect.setAttribute('width', cardWidth);
+                rect.setAttribute('height', cardHeight);
+
+                if (isLeaf) {
+                    const codeStr = node.code ? `[${node.code}] ` : '';
+                    const metaTextStr = `${codeStr}f:${formattedFreq}`;
+
+                    const textChar = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    textChar.setAttribute('class', 'node-char');
+                    textChar.setAttribute('y', -8);
+                    textChar.textContent = node.display_label;
+
+                    const textMeta = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    textMeta.setAttribute('class', 'node-code');
+                    textMeta.setAttribute('y', 11);
+                    textMeta.textContent = metaTextStr;
+
+                    g.appendChild(rect);
+                    g.appendChild(textChar);
+                    g.appendChild(textMeta);
+                } else {
+                    const internalLabelStr = `∑ ${formattedFreq}`;
+
+                    const textFreq = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    textFreq.setAttribute('class', 'node-freq');
+                    textFreq.setAttribute('y', 0);
+                    textFreq.textContent = internalLabelStr;
+
+                    g.appendChild(rect);
+                    g.appendChild(textFreq);
+                }
+
+                // Hover Tooltip Events
+                g.addEventListener('mouseenter', (e) => showTooltip(e, node));
+                g.addEventListener('mouseleave', hideTooltip);
+
+                nodesLayer.appendChild(g);
+            }
+
+            drawNode(root);
+        }
+
+        function drawEdge(parent, child, bitVal) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', 'edge-path');
+
+            const py = parent.y + ((parent.cardHeight || 38) / 2);
+            const cy = child.y - ((child.cardHeight || 52) / 2);
+            const deltaY = cy - py;
+            const midY = py + deltaY * 0.5;
+
+            const d = `M ${parent.x} ${py} C ${parent.x} ${midY}, ${child.x} ${midY}, ${child.x} ${cy}`;
+            path.setAttribute('d', d);
+            edgesLayer.appendChild(path);
+
+            // Edge Label Badge (0 or 1)
+            const edgeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            edgeG.setAttribute('class', `edge-label-group ${bitVal === '0' ? 'left' : 'right'}`);
+            const labelX = parent.x + (child.x - parent.x) * 0.5;
+            const labelY = py + deltaY * 0.5;
+            edgeG.setAttribute('transform', `translate(${labelX}, ${labelY})`);
+
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('r', 9);
+
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('class', 'edge-label-text');
+            text.textContent = bitVal;
+
+            edgeG.appendChild(circle);
+            edgeG.appendChild(text);
+            edgesLayer.appendChild(edgeG);
+
+            edgeMap.set(`${parent.id}->${child.id}`, { path, edgeG });
+        }
+
+        function populateStats(data) {
+            const leavesElem = document.getElementById('stat-leaves');
+            const depthElem = document.getElementById('stat-depth');
+            const nodesElem = document.getElementById('stat-nodes');
+            const freqElem = document.getElementById('stat-freq');
+
+            leavesElem.textContent = formatCompactNumber(data.stats.leaves);
+            leavesElem.title = data.stats.leaves.toLocaleString();
+
+            depthElem.textContent = data.stats.max_depth;
+
+            nodesElem.textContent = formatCompactNumber(data.stats.total_nodes);
+            nodesElem.title = data.stats.total_nodes.toLocaleString();
+
+            freqElem.textContent = formatCompactNumber(data.stats.total_freq);
+            freqElem.title = data.stats.total_freq.toLocaleString();
+        }
+
+        function populateCodeTable(leaves) {
+            const tbody = document.getElementById('codes-tbody');
+            tbody.innerHTML = leaves.map(item => `
+                <tr>
+                    <td class="char-tag">${escapeHtml(item.display_label)}</td>
+                    <td title="${item.freq.toLocaleString()}">${formatCompactNumber(item.freq)}</td>
+                    <td><span class="code-badge">${item.code}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // Decompression Simulator State Machine
+        class DecompressSimulator {
+            constructor() {
+                this.root = null;
+                this.currentNode = null;
+                this.bitStream = '';
+                this.bitIndex = 0;
+                this.isPlaying = false;
+                this.speedMs = 250;
+                this.timer = null;
+                this.decodedText = '';
+                this.charCount = 0;
+                this.activeEdge = null;
+            }
+
+            init(rootNode, bitStreamStr) {
+                this.root = rootNode;
+                this.currentNode = rootNode;
+                this.bitStream = bitStreamStr || '010110';
+                this.reset();
+            }
+
+            reset() {
+                this.pause();
+                this.currentNode = this.root;
+                this.bitIndex = 0;
+                this.decodedText = '';
+                this.charCount = 0;
+                this.clearHighlights();
+
+                document.getElementById('stream-text').textContent = '';
+                document.getElementById('stream-count-stats').textContent = '0 chars';
+                document.getElementById('progress-bar-fill').style.width = '0%';
+                document.getElementById('bit-progress-text').textContent = `0 / ${this.bitStream.length}`;
+                
+                this.renderBitWindow();
+                if (this.currentNode) {
+                    this.highlightNode(this.currentNode.id, 'active-trace');
+                }
+            }
+
+            setSpeed(ms) {
+                this.speedMs = parseInt(ms, 10);
+                if (this.speedMs <= 50) {
+                    document.body.classList.add('fast-sim');
+                } else {
+                    document.body.classList.remove('fast-sim');
+                }
+                if (this.isPlaying) {
+                    this.pause();
+                    this.play();
+                }
+            }
+
+
+            togglePlay() {
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                if (this.bitIndex >= this.bitStream.length) {
+                    this.reset();
+                }
+                this.isPlaying = true;
+                document.getElementById('btn-play-pause').textContent = '⏸ Pause';
+                document.getElementById('btn-play-pause').className = 'btn btn-accent';
+
+                const stepLoop = () => {
+                    if (!this.isPlaying) return;
+                    const finished = this.stepForward();
+                    if (finished || this.bitIndex >= this.bitStream.length) {
+                        this.pause();
+                        return;
+                    }
+                    this.timer = setTimeout(stepLoop, this.speedMs);
+                };
+                this.timer = setTimeout(stepLoop, this.speedMs);
+            }
+
+            pause() {
+                this.isPlaying = false;
+                if (this.timer) {
+                    clearTimeout(this.timer);
+                    this.timer = null;
+                }
+                document.getElementById('btn-play-pause').textContent = '▶ Play';
+                document.getElementById('btn-play-pause').className = 'btn btn-primary';
+            }
+
+            stepForward() {
+                if (!this.currentNode || this.bitIndex >= this.bitStream.length) {
+                    return true;
+                }
+
+                const bit = this.bitStream[this.bitIndex];
+                const nextNode = bit === '0' ? this.currentNode.left : this.currentNode.right;
+
+                if (!nextNode) return true;
+
+                // Highlight active edge and bit label
+                const edgeKey = `${this.currentNode.id}->${nextNode.id}`;
+                this.clearHighlights();
+                this.highlightEdge(edgeKey, bit);
+
+                this.currentNode = nextNode;
+                this.highlightNode(this.currentNode.id, 'active-trace');
+
+                // Leaf Reached -> Emit Character to Streaming Output
+                if (this.currentNode.is_leaf) {
+                    const rawChar = this.currentNode.char !== null ? this.currentNode.char : this.currentNode.display_label;
+                    this.decodedText += rawChar;
+                    this.charCount++;
+
+                    this.flashLeafNode(this.currentNode.id);
+                    this.appendToTerminal(rawChar);
+
+                    // Reset traversal back to root for next character
+                    this.currentNode = this.root;
+                }
+
+                this.bitIndex++;
+                this.updateProgress();
+                this.renderBitWindow();
+
+                return this.bitIndex >= this.bitStream.length;
+            }
+
+            highlightNode(nodeId, className) {
+                const elem = nodeMap.get(nodeId);
+                if (elem) {
+                    elem.classList.add(className);
+                }
+            }
+
+            flashLeafNode(nodeId) {
+                const elem = nodeMap.get(nodeId);
+                if (elem) {
+                    elem.classList.add('leaf-flash');
+                    setTimeout(() => elem.classList.remove('leaf-flash'), 400);
+                }
+            }
+
+            highlightEdge(edgeKey, bitVal) {
+                const edgeObj = edgeMap.get(edgeKey);
+                if (edgeObj) {
+                    edgeObj.path.classList.add(`active-edge-${bitVal}`);
+                    edgeObj.edgeG.classList.add(`active-label-${bitVal}`);
+                }
+            }
+
+            clearHighlights() {
+                nodeMap.forEach(g => {
+                    g.classList.remove('node-active-trace');
+                });
+                edgeMap.forEach(obj => {
+                    obj.path.classList.remove('active-edge-0', 'active-edge-1');
+                    obj.edgeG.classList.remove('active-label-0', 'active-label-1');
+                });
+            }
+
+            appendToTerminal(str) {
+                const textElem = document.getElementById('stream-text');
+                textElem.textContent += str;
+
+                const countElem = document.getElementById('stream-count-stats');
+                countElem.textContent = `${this.charCount} chars decoded`;
+
+                const body = document.getElementById('terminal-body');
+                body.scrollTop = body.scrollHeight;
+            }
+
+            renderBitWindow() {
+                const win = document.getElementById('bit-window');
+                win.innerHTML = '';
+                const windowSize = 9;
+                const half = Math.floor(windowSize / 2);
+
+                const start = Math.max(0, this.bitIndex - half);
+                const end = Math.min(this.bitStream.length, start + windowSize);
+
+                for (let i = start; i < end; i++) {
+                    const cell = document.createElement('div');
+                    const isCurr = i === this.bitIndex;
+                    const bit = this.bitStream[i];
+                    cell.className = `bit-cell ${isCurr ? (bit === '0' ? 'active-bit-0' : 'active-bit-1') : ''}`;
+                    cell.textContent = bit;
+                    win.appendChild(cell);
+                }
+            }
+
+            updateProgress() {
+                const pct = (this.bitIndex / (this.bitStream.length || 1)) * 100;
+                document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+                document.getElementById('bit-progress-text').textContent = `${this.bitIndex} / ${this.bitStream.length}`;
+            }
+        }
+
+        const simulator = new DecompressSimulator();
+
+        function toggleSimPanel() {
+            const dock = document.getElementById('sim-dock');
+            const isVisible = dock.style.display !== 'none';
+            if (isVisible) {
+                dock.style.display = 'none';
+            } else {
+                dock.style.display = 'flex';
+            }
+        }
+
+        // Tooltip
+        function showTooltip(e, node) {
+            tooltip.style.display = 'block';
+            tooltip.innerHTML = node.is_leaf ? 
+                `<strong>Char:</strong> ${escapeHtml(node.display_label)}<br><strong>Count:</strong> ${node.freq.toLocaleString()}<br><strong>Bit Code:</strong> <code>${node.code}</code>` :
+                `<strong>Internal Subtree Node</strong><br><strong>Subtree Total Freq:</strong> ${node.freq.toLocaleString()}`;
+            moveTooltip(e);
+        }
+
+        function moveTooltip(e) {
+            const rect = document.getElementById('canvas-container').getBoundingClientRect();
+            tooltip.style.left = (e.clientX - rect.left + 15) + 'px';
+            tooltip.style.top = (e.clientY - rect.top + 15) + 'px';
+        }
+
+        function hideTooltip() {
+            tooltip.style.display = 'none';
+        }
+
+        // Canvas Pan & Zoom
+        const container = document.getElementById('canvas-container');
+        container.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.zoom-controls') || e.target.closest('.sim-dock')) return;
+            isDragging = true;
+            startPan = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                transform.x = e.clientX - startPan.x;
+                transform.y = e.clientY - startPan.y;
+                applyTransform();
+            }
+            if (tooltip.style.display === 'block') {
+                moveTooltip(e);
+            }
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+
+        container.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            zoomCanvas(zoomFactor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        function zoomCanvas(factor, clientX, clientY) {
+            const newScale = Math.min(Math.max(0.15, transform.scale * factor), 4.0);
+            if (clientX !== undefined && clientY !== undefined) {
+                const rect = container.getBoundingClientRect();
+                const mouseX = clientX - rect.left;
+                const mouseY = clientY - rect.top;
+                transform.x = mouseX - (mouseX - transform.x) * (newScale / transform.scale);
+                transform.y = mouseY - (mouseY - transform.y) * (newScale / transform.scale);
+            }
+            transform.scale = newScale;
+            applyTransform();
+        }
+
+        function applyTransform() {
+            viewport.setAttribute('transform', `translate(${transform.x}, ${transform.y}) scale(${transform.scale})`);
+        }
+
+        function resetZoom() {
+            centerTree();
+        }
+
+        function centerTree() {
+            if (!treeData.tree) return;
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            function getBounds(n) {
+                if (!n) return;
+                if (n.x < minX) minX = n.x;
+                if (n.x > maxX) maxX = n.x;
+                if (n.y < minY) minY = n.y;
+                if (n.y > maxY) maxY = n.y;
+                getBounds(n.left);
+                getBounds(n.right);
+            }
+            getBounds(treeData.tree);
+
+            const treeWidth = (maxX - minX) + 160;
+            const treeHeight = (maxY - minY) + 160;
+
+            const scaleX = (containerWidth - 80) / (treeWidth || 1);
+            const scaleY = (containerHeight - 120) / (treeHeight || 1);
+            const scale = Math.min(1.0, Math.max(0.2, Math.min(scaleX, scaleY)));
+
+            transform.scale = scale;
+            transform.x = (containerWidth - (maxX + minX) * scale) / 2;
+            transform.y = 50;
+            applyTransform();
+        }
+
+        function searchTree(query) {
+            const nodes = document.querySelectorAll('.tree-node');
+            nodes.forEach(n => n.classList.remove('node-highlight'));
+
+            if (!query.trim()) return;
+            const q = query.toLowerCase();
+
+            nodes.forEach(n => {
+                const label = (n.getAttribute('data-label') || '').toLowerCase();
+                if (label.includes(q)) {
+                    n.classList.add('node-highlight');
+                }
+            });
+        }
+
+        function exportSVG() {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            const svgData = new XMLSerializer().serializeToString(clone);
+            const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'huffman_tree.svg';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

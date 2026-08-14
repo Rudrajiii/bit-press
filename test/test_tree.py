@@ -1,60 +1,58 @@
-import setup_path
-from src.tree import HuffmanNode , PriorityQueue
+import unittest
+from src.tree import HuffmanNode, PriorityQueue
 from src.tree_engine import HuffmanTreeEngine
 
-def run_tests():
+class TestHuffmanTree(unittest.TestCase):
     """
-    # Test 1: Leaf node detection
-    # Test 2: Custom Queue sorting priority
-    # Test 3: Engine Pipeline
+    Unit tests for HuffmanNode, PriorityQueue, and HuffmanTreeEngine
+    responsible for building min-heap priority queue and optimal prefix trees.
     """
 
-    print("Running Tests...")
+    def setUp(self):
+        self.engine = HuffmanTreeEngine()
+        self.pq = PriorityQueue()
 
-    leaf = HuffmanNode('a', 5)
-    parent = HuffmanNode(None, 10)
-    parent.left = leaf
-    
-    assert leaf.is_leaf() is True
-    assert parent.is_leaf() is False
-    print("[PASSED] Test Case 1 (Leaf Node Validation) Passed!")
+    def test_leaf_node_validation(self):
+        """Test 1: Leaf node detection logic (is_leaf)"""
+        leaf = HuffmanNode('a', 5)
+        parent = HuffmanNode(None, 10)
+        parent.left = leaf
 
-    
-    pq = PriorityQueue()
-    
-    node_high = HuffmanNode('z', 50)
-    node_low = HuffmanNode('a', 5)
-    node_mid = HuffmanNode('m', 20)
-    
-    pq.push(node_high)
-    pq.push(node_low)
-    pq.push(node_mid)
-    
-    assert pq.size() == 3
-    
-    # should be 5 -> 20 -> 50
-    first_out = pq.pop()
-    second_out = pq.pop()
-    third_out = pq.pop()
-    
-    assert first_out.char == 'a' and first_out.freq == 5
-    assert second_out.char == 'm' and second_out.freq == 20
-    assert third_out.char == 'z' and third_out.freq == 50
-    assert pq.is_empty() is True
-    
-    print("[PASSED] Test Case 2 (Priority Queue Order Logic) Passed!")
+        self.assertTrue(leaf.is_leaf())
+        self.assertFalse(parent.is_leaf())
+        print("\n[PASSED] HuffmanTree: Leaf node validation verified.")
 
-    engine = HuffmanTreeEngine()
-    sample_freq = {'h': 1, 'e': 1, 'o': 1, 'l': 5}
-    engine.build_tree(sample_freq)
-    gen_codes = engine.generate_codes()
+    def test_priority_queue_order_logic(self):
+        """Test 2: Min-heap PriorityQueue sorting order priority (lowest frequency out first)"""
+        node_high = HuffmanNode('z', 50)
+        node_low = HuffmanNode('a', 5)
+        node_mid = HuffmanNode('m', 20)
 
-    # print(f"Length of 'l': {len(gen_codes['l'])}")
-    # print(f"Length of 'h': {len(gen_codes['h'])}")
-    assert len(gen_codes['l']) < len(gen_codes['h'])
+        self.pq.push(node_high)
+        self.pq.push(node_low)
+        self.pq.push(node_mid)
 
-    print("[PASSED] Test Case 3 (Tree Engine Pipeline Verification) Passed!")
-    print("\nAll Tests Passed!")
+        self.assertEqual(self.pq.size(), 3)
+
+        first_out = self.pq.pop()
+        second_out = self.pq.pop()
+        third_out = self.pq.pop()
+
+        self.assertEqual((first_out.char, first_out.freq), ('a', 5))
+        self.assertEqual((second_out.char, second_out.freq), ('m', 20))
+        self.assertEqual((third_out.char, third_out.freq), ('z', 50))
+        self.assertTrue(self.pq.is_empty())
+        print("\n[PASSED] HuffmanTree: Priority Queue min-heap sorting order verified.")
+
+    def test_tree_engine_pipeline(self):
+        """Test 3: HuffmanTreeEngine builds tree and assigns shorter codes to higher frequencies"""
+        sample_freq = {'h': 1, 'e': 1, 'o': 1, 'l': 5}
+        self.engine.build_tree(sample_freq)
+        gen_codes = self.engine.generate_codes()
+
+        # Higher frequency character 'l' (freq 5) must receive a shorter bit code than 'h' (freq 1)
+        self.assertLess(len(gen_codes['l']), len(gen_codes['h']))
+        print("\n[PASSED] HuffmanTree: Tree Engine code length allocation verified.")
 
 if __name__ == "__main__":
-    run_tests()
+    unittest.main()
